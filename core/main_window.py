@@ -591,9 +591,13 @@ class MainWindow(QMainWindow):
         """)
         self.update_available_btn.setVisible(False)
 
-        self.sync_actions_btn = QPushButton("Sync Actions")
+        self.sync_actions_btn = QPushButton("Sync Actions ▾")
         self.sync_actions_btn.setMinimumWidth(BUTTON_MIN_WIDTH)
         self.sync_actions_btn.setFixedHeight(BUTTON_FIXED_HEIGHT)
+        self.sync_actions_btn.setToolTip(
+            "Open the Sync Actions menu (Synchronize All, Clone Missing, "
+            "Sync with Repair, Re-clone All, Download All as ZIP)"
+        )
         self.sync_actions_btn.clicked.connect(self.show_sync_actions_menu)
         self.sync_actions_btn.setStyleSheet(f"""
             QPushButton {{
@@ -655,7 +659,6 @@ class MainWindow(QMainWindow):
         button_layout.addWidget(token_info_btn)
         button_layout.addStretch()
         button_layout.addWidget(exit_btn)
-
         parent_layout.addWidget(button_widget)
 
     def show_sync_actions_menu(self):
