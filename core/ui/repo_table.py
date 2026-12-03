@@ -6,24 +6,19 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtCore import Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QBrush, QColor
-
 from core.ui.dark_theme import ModernDarkTheme
-
 
 class RepoTable(QWidget):
     row_double_clicked = pyqtSignal(object)
     load_more_requested = pyqtSignal()
     filter_changed = pyqtSignal(str)
-
     open_in_browser_requested = pyqtSignal(object)
     open_local_folder_requested = pyqtSignal(object)
     show_details_requested = pyqtSignal(object)
-
     clone_repositories_batch = pyqtSignal(list)
     update_repositories_batch = pyqtSignal(list)
     reclone_repositories_batch = pyqtSignal(list)
     delete_repositories_batch = pyqtSignal(list)
-
     download_repositories_batch = pyqtSignal(list)
 
     def __init__(self, parent=None):
@@ -34,10 +29,8 @@ class RepoTable(QWidget):
         self.current_batch = 0
         self.batch_size = 20
         self.is_loading = False
-
         self.current_filter = "all"
         self.search_text = ""
-
         self.setup_ui()
 
     def setup_ui(self):
@@ -112,7 +105,6 @@ class RepoTable(QWidget):
         control_layout.addWidget(self.search_input)
         control_layout.addWidget(filter_label)
         control_layout.addWidget(self.filter_combo)
-
         layout.addWidget(control_widget)
 
         self.table_widget = QTableWidget()
@@ -125,7 +117,6 @@ class RepoTable(QWidget):
             "Local",
             "Private"
         ])
-
         self.table_widget.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table_widget.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table_widget.setAlternatingRowColors(True)
@@ -134,7 +125,6 @@ class RepoTable(QWidget):
         self.table_widget.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.table_widget.setShowGrid(False)
         self.table_widget.setSortingEnabled(False)
-
         self.table_widget.setStyleSheet(f"""
             QTableWidget {{
                 background-color: {ModernDarkTheme.ROW_EVEN};
@@ -169,7 +159,6 @@ class RepoTable(QWidget):
         header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
 
         self.table_widget.doubleClicked.connect(self._on_row_double_clicked)
-
         self.table_widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table_widget.customContextMenuRequested.connect(self.show_context_menu)
 
@@ -261,10 +250,8 @@ class RepoTable(QWidget):
                 "Forks": "forks",
                 "Archived": "archived"
             }
-
             filter_type = filter_map.get(self.filter_combo.currentText(), "all")
             self.current_filter = filter_type
-
             if filter_type == "all":
                 self.filtered_repositories = filtered
             elif filter_type == "local":
@@ -282,18 +269,21 @@ class RepoTable(QWidget):
             elif filter_type == "archived":
                 self.filtered_repositories = [r for r in filtered if getattr(r, 'archived', False)]
 
+        self.filtered_repositories = self._prioritize_updates(self.filtered_repositories)
         self.current_batch = 0
         self.displayed_repos = []
         self.table_widget.setRowCount(0)
-
         if self.filtered_repositories:
             self.update_status_label()
             self.load_next_batch()
         else:
             self.loading_label.setText(f"No repositories found")
             self.load_more_btn.setVisible(False)
-
         self.filter_changed.emit(self.current_filter)
+
+    def _prioritize_updates(self, repos):
+        return [r for r in repos if getattr(r, 'need_update', False)] + \
+               [r for r in repos if not getattr(r, 'need_update', False)]
 
     def on_search_changed(self, text: str):
         self.search_text = text.strip()
@@ -308,33 +298,25 @@ class RepoTable(QWidget):
     def load_next_batch(self):
         if self.is_loading or not self.filtered_repositories:
             return
-
         self.is_loading = True
         self.progress_bar.setVisible(True)
         self.load_more_btn.setEnabled(False)
-
         start_idx = self.current_batch * self.batch_size
         end_idx = start_idx + self.batch_size
-
         if start_idx >= len(self.filtered_repositories):
             self.is_loading = False
             self.progress_bar.setVisible(False)
             return
-
         batch_repos = self.filtered_repositories[start_idx:end_idx]
-
         self.displayed_repos.extend(batch_repos)
-
         QTimer.singleShot(10, lambda: self._update_table_batch(batch_repos, start_idx))
 
     def _update_table_batch(self, batch_repos, start_idx):
         try:
             current_rows = self.table_widget.rowCount()
             self.table_widget.setRowCount(current_rows + len(batch_repos))
-
             for i, repo in enumerate(batch_repos):
                 row = current_rows + i
-
                 num_item = QTableWidgetItem(str(start_idx + i + 1))
                 num_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 num_item.setForeground(QBrush(QColor("#6c757d")))
@@ -354,26 +336,22 @@ class RepoTable(QWidget):
                 status_text = "⚠️" if needs_update else "✅"
                 status_item = QTableWidgetItem(status_text)
                 status_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-
                 if needs_update:
                     status_item.setForeground(QBrush(QColor("#ff9900")))
                     status_item.setToolTip("Update available" if repo.local_exists else "Not cloned locally")
                 else:
                     status_item.setToolTip("Up to date")
-
                 self.table_widget.setItem(row, 3, status_item)
 
                 local_exists = getattr(repo, 'local_exists', False)
                 local_text = "📁" if local_exists else "🌐"
                 local_item = QTableWidgetItem(local_text)
                 local_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-
                 if not local_exists:
                     local_item.setForeground(QBrush(QColor("#f44336")))
                     local_item.setToolTip("Not cloned locally")
                 else:
                     local_item.setToolTip("Local copy exists")
-
                 self.table_widget.setItem(row, 4, local_item)
 
                 is_private = getattr(repo, 'private', False)
@@ -382,21 +360,16 @@ class RepoTable(QWidget):
                 private_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 private_item.setToolTip("Private repository" if is_private else "Public repository")
                 self.table_widget.setItem(row, 5, private_item)
-
         except Exception as e:
             print(f"Error updating table batch: {e}")
-
         finally:
             self.current_batch += 1
             self.is_loading = False
             self.progress_bar.setVisible(False)
             self.load_more_btn.setEnabled(True)
-
             self.update_status_label()
-
             displayed_count = len(self.displayed_repos)
             total_count = len(self.filtered_repositories)
-
             if displayed_count >= total_count:
                 self.load_more_btn.setVisible(False)
             else:
@@ -407,13 +380,10 @@ class RepoTable(QWidget):
         if not self.filtered_repositories:
             self.loading_label.setText("No repositories")
             return
-
         displayed_count = len(self.displayed_repos)
         total_count = len(self.filtered_repositories)
-
         local_count = sum(1 for r in self.filtered_repositories if getattr(r, 'local_exists', False))
         needs_update_count = sum(1 for r in self.filtered_repositories if getattr(r, 'need_update', False))
-
         filter_display = {
             "all": "All",
             "local": "Local",
@@ -424,7 +394,6 @@ class RepoTable(QWidget):
             "forks": "Forks",
             "archived": "Archived"
         }.get(self.current_filter, "All")
-
         if displayed_count >= total_count:
             self.loading_label.setText(
                 f"Showing all {displayed_count} {filter_display.lower()} repositories "
@@ -441,7 +410,6 @@ class RepoTable(QWidget):
 
     def _check_scroll_position(self):
         scrollbar = self.table_widget.verticalScrollBar()
-
         if (scrollbar.value() >= scrollbar.maximum() * 0.8 and
                 not self.is_loading and
                 len(self.displayed_repos) < len(self.filtered_repositories)):
@@ -462,28 +430,23 @@ class RepoTable(QWidget):
         selected_items = self.table_widget.selectedItems()
         if not selected_items:
             return []
-
         selected_rows = set()
         for item in selected_items:
             selected_rows.add(item.row())
-
         repositories = []
         for row in selected_rows:
             repo = self.get_repo_at_row(row)
             if repo:
                 repositories.append(repo)
-
         return repositories
 
     def show_context_menu(self, position):
         row = self.table_widget.rowAt(position.y())
         if row < 0 or row >= len(self.displayed_repos):
             return
-
         repo = self.get_repo_at_row(row)
         if not repo:
             return
-
         menu = QMenu(self.table_widget)
         menu.setStyleSheet(f"""
             QMenu {{
@@ -509,13 +472,11 @@ class RepoTable(QWidget):
         """)
 
         selected_repos = self.get_selected_repositories()
-
         if len(selected_repos) > 1:
             local_count = sum(1 for r in selected_repos if getattr(r, 'local_exists', False))
             remote_count = len(selected_repos) - local_count
             update_count = sum(
                 1 for r in selected_repos if getattr(r, 'local_exists', False) and getattr(r, 'need_update', False))
-
             stats_action = QAction(f"📊 Selected: {len(selected_repos)} repos", self)
             stats_action.setEnabled(False)
             menu.addAction(stats_action)
@@ -554,7 +515,6 @@ class RepoTable(QWidget):
                 download_selected_action.triggered.connect(
                     lambda: self.download_repositories_batch.emit(selected_repos))
                 menu.addAction(download_selected_action)
-
         else:
             if not repo.local_exists:
                 clone_action = QAction("Clone Repository", self)
@@ -588,7 +548,6 @@ class RepoTable(QWidget):
                 menu.addAction(delete_action)
 
             menu.addSeparator()
-
             download_action = QAction("Download Repository", self)
             download_action.triggered.connect(lambda: self.download_repositories_batch.emit([repo]))
             menu.addAction(download_action)
@@ -626,7 +585,6 @@ class RepoTable(QWidget):
                     repo.local_exists = local_exists
                     repo.need_update = needs_update
                     break
-
         for row in range(self.table_widget.rowCount()):
             item = self.table_widget.item(row, 1)
             if item and item.text().startswith(repo_name[:50]):
@@ -644,5 +602,4 @@ class RepoTable(QWidget):
                     local_item.setForeground(QBrush(QColor("#f44336")))
                 self.table_widget.setItem(row, 4, local_item)
                 break
-
         self.apply_filters()
