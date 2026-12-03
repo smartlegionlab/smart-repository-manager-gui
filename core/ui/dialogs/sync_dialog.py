@@ -1,7 +1,6 @@
 # Copyright (©) 2026, Alexander Suvorov. All rights reserved.
 from datetime import datetime
 from typing import List, Dict, Any
-
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QProgressBar, QTextEdit, QWidget, QMessageBox
@@ -9,13 +8,10 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QThread
 from PyQt5.QtGui import QFont
 from smart_repository_manager_core.core.models.repository import Repository
-
 from core.ui.dark_theme import ModernDarkTheme
 from core.managers.sync_manager import SyncManager
 
-
 class SyncWorker(QThread):
-
     progress_started = pyqtSignal(int)
     repo_progress = pyqtSignal(str, str, str)
     repo_completed = pyqtSignal(str, bool, str, float)
@@ -33,12 +29,9 @@ class SyncWorker(QThread):
         try:
             total_repos = len(self.repositories)
             self.progress_started.emit(total_repos)
-
             stats = self._execute_sync_operation()
-
             if self._is_running:
                 self.sync_completed.emit(stats)
-
         except Exception as e:
             self.error_occurred.emit(f"Sync error: {str(e)}")
 
@@ -49,21 +42,16 @@ class SyncWorker(QThread):
             "skipped": 0,
             "durations": []
         }
-
         total = len(self.repositories)
-
         for i, repo in enumerate(self.repositories, 1):
             if not self._is_running:
                 break
-
             clone_url = repo.clone_url or repo.html_url.replace("github.com", "github.com").rstrip('/') + '.git'
             if not clone_url:
                 stats["skipped"] += 1
                 self.repo_progress.emit(repo.name, "skipped", "No clone URL")
                 continue
-
             self.repo_progress.emit(repo.name, "start", f"Processing {i}/{total}")
-
             if self.operation == "sync_all":
                 result = self._process_repo_sync_all(repo)
             elif self.operation == "update_needed":
@@ -76,12 +64,9 @@ class SyncWorker(QThread):
                 result = self._process_repo_reclone(repo)
             else:
                 result = (False, "Unknown operation", 0.0)
-
             success, message, duration = result
             stats["durations"].append(duration)
-
             self.repo_completed.emit(repo.name, success, message, duration)
-
             if success:
                 if message == 'Already up to date' or message == "Already exists":
                     stats["skipped"] += 1
@@ -92,7 +77,6 @@ class SyncWorker(QThread):
             else:
                 stats["failed"] += 1
                 self.repo_progress.emit(repo.name, "failed", message)
-
         return stats
 
     def _process_repo_sync_all(self, repo):
@@ -102,7 +86,6 @@ class SyncWorker(QThread):
             return self.sync_manager.sync_single_repository(repo, "clone")
 
     def _process_repo_update_needed(self, repo):
-
         if not repo.local_exists:
             return self.sync_manager.sync_single_repository(repo, "clone")
         elif repo.need_update:
@@ -124,7 +107,6 @@ class SyncWorker(QThread):
     def stop(self):
         self._is_running = False
 
-
 class SyncDialog(QDialog):
     def __init__(self, username: str, token: str, repositories=None, operation: str = "sync_all", parent=None):
         super().__init__(parent)
@@ -132,14 +114,11 @@ class SyncDialog(QDialog):
         self.token = token
         self.repositories = repositories or []
         self.operation = operation
-
         self.sync_manager = SyncManager(None)
         self.sync_manager.set_user(username, token)
         self.worker = None
-
         self.setWindowTitle("Repository Synchronization")
         self.setMinimumSize(800, 600)
-
         self.setup_ui()
         self.setWindowModality(Qt.WindowModality.ApplicationModal)
 
@@ -167,7 +146,6 @@ class SyncDialog(QDialog):
             "sync_with_repair": "Sync with Repair",
             "reclone_all": "Re-clone All Repositories"
         }
-
         self.subtitle = QLabel(f"{operation_names.get(self.operation, self.operation)} for @{self.username}")
         self.subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.subtitle.setStyleSheet(f"color: {ModernDarkTheme.TEXT_SECONDARY}; font-size: 12px;")
@@ -282,6 +260,7 @@ class SyncDialog(QDialog):
 
         header_layout.addWidget(title)
         header_layout.addWidget(self.subtitle)
+
         layout.addWidget(header_widget)
         layout.addWidget(self.phase_label)
         layout.addWidget(progress_widget)
@@ -299,23 +278,18 @@ class SyncDialog(QDialog):
             QMessageBox.warning(self, "Warning", "No repositories to sync")
             self.close()
             return
-
         self.cancel_button.setEnabled(True)
         self.close_button.setEnabled(False)
         self.phase_label.setText(f"Starting {self.operation.replace('_', ' ')}...")
-
         self.log_text.clear()
-
         self.completed_count = 0
         self.failed_count = 0
         self.skipped_count = 0
-
-        self._add_log_entry(f"🚀 Starting {self.operation} for {self.total_repos} repositories...", "#4dabf7")
-        self._add_log_entry(f"👤 User: @{self.username}", "#4dabf7")
-        self._add_log_entry(f"📁 Operation: {self.operation}", "#4dabf7")
-        self._add_log_entry(f"🔑 Using token authentication", "#4dabf7")
+        self._add_log_entry(f"Starting {self.operation} for {self.total_repos} repositories...", "#4dabf7")
+        self._add_log_entry(f"User: @{self.username}", "#4dabf7")
+        self._add_log_entry(f"Operation: {self.operation}", "#4dabf7")
+        self._add_log_entry(f"Using token authentication", "#4dabf7")
         self._add_log_entry("", "")
-
         self.worker = SyncWorker(self.sync_manager, self.repositories, self.operation)
         self.worker.progress_started.connect(self.on_progress_started)
         self.worker.repo_progress.connect(self.on_repo_progress)
@@ -332,15 +306,14 @@ class SyncDialog(QDialog):
 
     def on_repo_progress(self, repo_name: str, status: str, message: str):
         self.current_repo_label.setText(f"Current: {repo_name} - {message}")
-
         if status == "start":
-            self._add_log_entry(f"▶ Processing: {repo_name}", "#4dabf7")
+            self._add_log_entry(f"Processing: {repo_name}", "#4dabf7")
         elif status == "success":
-            self._add_log_entry(f"✅ {repo_name}: {message}", "#4caf50")
+            self._add_log_entry(f"[OK] {repo_name}: {message}", "#4caf50")
         elif status == "failed":
-            self._add_log_entry(f"❌ {repo_name}: {message}", "#f44336")
+            self._add_log_entry(f"[ERROR] {repo_name}: {message}", "#f44336")
         elif status == "skipped":
-            self._add_log_entry(f"⏭️ {repo_name}: {message}", "#ff9800")
+            self._add_log_entry(f"[SKIP] {repo_name}: {message}", "#ff9800")
 
     def on_repo_completed(self, repo_name: str, success: bool, message: str, duration: float):
         if success:
@@ -350,51 +323,44 @@ class SyncDialog(QDialog):
                 self.completed_count += 1
         else:
             self.failed_count += 1
-
         processed = self.completed_count + self.failed_count + self.skipped_count
         progress = int((processed / self.total_repos) * 100) if self.total_repos > 0 else 0
         self.progress_bar.setValue(processed)
         self.progress_label.setText(f"{progress}%")
-
         self._update_stats_label()
-
         duration_str = f"({self.format_duration(duration)})" if duration > 0 else ""
         if success:
             if message != 'Already up to date':
-                self._add_log_entry(f"   ✓ {message} {duration_str}", "#4caf50")
+                self._add_log_entry(f"   {message} {duration_str}", "#4caf50")
         else:
-            self._add_log_entry(f"   ✗ Error: {message} {duration_str}", "#f44336")
+            self._add_log_entry(f"   Error: {message} {duration_str}", "#f44336")
 
     def on_sync_completed(self, stats: dict):
         total_time = sum(stats.get('durations', []))
-
         self.progress_bar.setValue(self.total_repos)
         self.progress_label.setText("100%")
-
         if self.failed_count == 0:
-            self.phase_label.setText(f"✅ Synchronization completed successfully in {self.format_duration(total_time)}")
+            self.phase_label.setText(f"Synchronization completed successfully in {self.format_duration(total_time)}")
             self._add_log_entry("", "")
-            self._add_log_entry(f"🎉 All repositories processed successfully!", "#4caf50")
+            self._add_log_entry(f"All repositories processed successfully!", "#4caf50")
         else:
-            self.phase_label.setText(f"⚠️ Synchronization completed with {self.failed_count} errors")
+            self.phase_label.setText(f"Synchronization completed with {self.failed_count} errors")
             self._add_log_entry("", "")
-            self._add_log_entry(f"⚠️ Processing completed with {self.failed_count} errors", "#ff9800")
-
-        self._add_log_entry(f"📊 Results:", "#4dabf7")
-        self._add_log_entry(f"   • Successful: {self.completed_count}", "#4caf50")
+            self._add_log_entry(f"Processing completed with {self.failed_count} errors", "#ff9800")
+        self._add_log_entry(f"Results:", "#4dabf7")
+        self._add_log_entry(f"   - Successful: {self.completed_count}", "#4caf50")
         if self.skipped_count > 0:
-            self._add_log_entry(f"   • Skipped: {self.skipped_count}", "#ff9800")
+            self._add_log_entry(f"   - Skipped: {self.skipped_count}", "#ff9800")
         if self.failed_count > 0:
-            self._add_log_entry(f"   • Failed: {self.failed_count}", "#f44336")
-        self._add_log_entry(f"   • Total time: {self.format_duration(total_time)}", "#4dabf7")
-
+            self._add_log_entry(f"   - Failed: {self.failed_count}", "#f44336")
+        self._add_log_entry(f"   - Total time: {self.format_duration(total_time)}", "#4dabf7")
         self.cancel_button.setEnabled(False)
         self.close_button.setEnabled(True)
         self.current_repo_label.setText("Synchronization completed")
 
     def on_error_occurred(self, error_message: str):
-        self.phase_label.setText("❌ Synchronization failed")
-        self._add_log_entry(f"❌ Critical error: {error_message}", "#ff4757")
+        self.phase_label.setText("Synchronization failed")
+        self._add_log_entry(f"[ERROR] Critical error: {error_message}", "#ff4757")
         self.cancel_button.setEnabled(False)
         self.close_button.setEnabled(True)
 
@@ -411,9 +377,7 @@ class SyncDialog(QDialog):
             html = f'<span style="color: {color};">[{timestamp}] {message}</span>'
         else:
             html = f'[{timestamp}] {message}'
-
         self.log_text.append(html)
-
         scrollbar = self.log_text.verticalScrollBar()
         scrollbar.setValue(scrollbar.maximum())
 
@@ -431,20 +395,17 @@ class SyncDialog(QDialog):
     def update_stop_button(self):
         self.cancel_button.setEnabled(False)
         self.cancel_button.setText("Stopping...")
-
         QTimer.singleShot(300, self.cancel_operation)
 
     def cancel_operation(self):
         if self.worker and self.worker.isRunning():
             self.worker.stop()
             self.worker.wait()
-
-        self.phase_label.setText("🛑 Stopping operations...")
+        self.phase_label.setText("Stopping operations...")
         self._add_log_entry("Operation cancelled by user", "#ff9800")
-
         QTimer.singleShot(1000, self._stop_operation)
 
     def _stop_operation(self):
-        self.phase_label.setText("⏹️ Operation cancelled")
+        self.phase_label.setText("Operation cancelled")
         self.cancel_button.setText("Stop")
         self.close_button.setEnabled(True)

@@ -226,7 +226,7 @@ class TokenInfoDialog(QDialog):
                 self.refresh_token_data()
                 return
 
-            self.token_status_label.setText("✅ Valid")
+            self.token_status_label.setText("[OK] Valid")
             self.token_status_label.setStyleSheet("color: #4caf50; font-weight: bold;")
 
             self.token_scopes_label.setText(token_info.scopes or "Not specified")
@@ -258,7 +258,7 @@ class TokenInfoDialog(QDialog):
 
         except Exception as e:
             print(f"Error loading token data: {e}")
-            self.token_status_label.setText("❌ Error loading data")
+            self.token_status_label.setText("[ERROR] Loading failed")
             self.token_status_label.setStyleSheet("color: #f44336; font-weight: bold;")
 
     def update_refresh_btn(self):

@@ -239,7 +239,7 @@ class RepoDownloadDialog(QDialog):
         repo_count = len(self.repositories)
         if repo_count == 1:
             repo = self.repositories[0]
-            visibility = "🔒 Private" if getattr(repo, 'private', False) else "🌍 Public"
+            visibility = "Private" if getattr(repo, 'private', False) else "Public"
             visibility_color = "#f44336" if getattr(repo, 'private', False) else "#4caf50"
             title_label = QLabel(f"Download ZIP: {repo.name}")
             title_font = QFont()
@@ -256,7 +256,7 @@ class RepoDownloadDialog(QDialog):
         else:
             private_count = sum(1 for r in self.repositories if getattr(r, 'private', False))
             public_count = repo_count - private_count
-            title_label = QLabel(f"📦 Batch ZIP Download")
+            title_label = QLabel(f"Batch ZIP Download")
             title_font = QFont()
             title_font.setPointSize(16)
             title_font.setBold(True)
@@ -265,8 +265,8 @@ class RepoDownloadDialog(QDialog):
             title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             subtitle_label = QLabel(
                 f"Downloading {repo_count} repositories "
-                f"(🌍 {public_count} public, 🔒 {private_count} private) "
-                f"⚡ {self.cpu_count} CPU cores available"
+                f"({public_count} public, {private_count} private) "
+                f"{self.cpu_count} CPU cores available"
             )
             subtitle_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             subtitle_label.setStyleSheet(f"color: {ModernDarkTheme.TEXT_SECONDARY}; font-size: 12px;")
@@ -311,7 +311,7 @@ class RepoDownloadDialog(QDialog):
             }}
         """)
         options_layout.addWidget(self.mode_combo, 0, 1)
-        parallel_label = QLabel(f"⚡ Parallel downloads:")
+        parallel_label = QLabel(f"Parallel downloads:")
         parallel_label.setStyleSheet(f"color: {ModernDarkTheme.TEXT_SECONDARY}; font-size: 12px;")
         options_layout.addWidget(parallel_label, 1, 0)
         parallel_value = QLabel(f"Up to {max(1, self.cpu_count - 1)} simultaneous downloads")
@@ -341,7 +341,7 @@ class RepoDownloadDialog(QDialog):
         options_layout.addWidget(self.location_label, 2, 1)
         private_repos = [r for r in self.repositories if getattr(r, 'private', False)]
         if private_repos and not self.token:
-            warning_text = (f"⚠️ Found {len(private_repos)} private repositories. "
+            warning_text = (f"Found {len(private_repos)} private repositories. "
                             f"Token required for downloading them.")
             self.token_warning = QLabel(warning_text)
             self.token_warning.setStyleSheet("""
@@ -378,10 +378,10 @@ class RepoDownloadDialog(QDialog):
         stats_layout.setSpacing(10)
         self.total_label = QLabel(f"Total: {len(self.repositories)}")
         self.completed_label = QLabel("Downloading: 0")
-        self.successful_label = QLabel("✅ Successful: 0")
-        self.failed_label = QLabel("❌ Failed: 0")
+        self.successful_label = QLabel("Successful: 0")
+        self.failed_label = QLabel("Failed: 0")
         self.current_label = QLabel("Current: -")
-        self.parallel_label = QLabel(f"⚡ Parallel: {max(1, self.cpu_count - 1)} threads")
+        self.parallel_label = QLabel(f"Parallel: {max(1, self.cpu_count - 1)} threads")
         labels = [
             (self.total_label, 0, 0),
             (self.completed_label, 0, 1),
@@ -476,7 +476,7 @@ class RepoDownloadDialog(QDialog):
     def create_buttons(self, parent_layout):
         button_layout = QHBoxLayout()
         button_layout.setSpacing(10)
-        self.start_btn = QPushButton("▶ Start Parallel Download")
+        self.start_btn = QPushButton("Start Parallel Download")
         self.start_btn.setMinimumWidth(180)
         self.start_btn.clicked.connect(self.start_download)
         self.start_btn.setStyleSheet(f"""
@@ -495,7 +495,7 @@ class RepoDownloadDialog(QDialog):
                 color: #adb5bd;
             }}
         """)
-        self.stop_btn = QPushButton("⏹ Stop")
+        self.stop_btn = QPushButton("Stop")
         self.stop_btn.setMinimumWidth(100)
         self.stop_btn.clicked.connect(self.stop_download)
         self.stop_btn.setEnabled(False)
@@ -579,14 +579,14 @@ class RepoDownloadDialog(QDialog):
         self.results_text.clear()
         self.results_data.clear()
         self.completed_label.setText("Downloading: 0")
-        self.successful_label.setText("✅ Successful: 0")
-        self.failed_label.setText("❌ Failed: 0")
+        self.successful_label.setText("Successful: 0")
+        self.failed_label.setText("Failed: 0")
         self.current_label.setText("Current: -")
         mode_text = "ALL BRANCHES"
         self._add_log_entry(f"Starting PARALLEL download of {len(self.repositories)} repositories...",
                             "#4dabf7")
-        self._add_log_entry(f"⚡ Using up to {max(1, self.cpu_count - 1)} parallel threads", "#4dabf7")
-        self._add_log_entry(f"👤 User: @{self.username}" if self.username else "", "#4dabf7")
+        self._add_log_entry(f"Using up to {max(1, self.cpu_count - 1)} parallel threads", "#4dabf7")
+        self._add_log_entry(f"User: @{self.username}" if self.username else "", "#4dabf7")
         self._add_log_entry(f"Mode: {mode_text}", "#4dabf7")
         self._add_log_entry(f"Target: {self.location_label.text()}", "#4dabf7")
         self._add_log_entry("", "")
@@ -613,7 +613,6 @@ class RepoDownloadDialog(QDialog):
     def on_repo_complete(self, result: dict):
         repo_name = result['repo']
         success = result.get('success', False)
-        is_private = result.get('is_private', False)
         error = result.get('error', '')
         if success:
             repo_result = result.get('result', {})
@@ -621,37 +620,36 @@ class RepoDownloadDialog(QDialog):
                 successful_branches = repo_result.get('successful', 0)
                 failed_branches = repo_result.get('failed', 0)
                 total_branches = repo_result.get('total_branches', 0)
-                icon = "🔒" if is_private else "🌍"
                 if failed_branches == 0:
-                    status = "✅"
+                    status = "OK"
                     branch_status = f"all {total_branches} branches"
                     color = "#4caf50"
                 elif successful_branches > 0 and failed_branches > 0:
-                    status = "⚠️"
+                    status = "WARN"
                     branch_status = f"{successful_branches}/{total_branches} branches"
                     color = "#ff9800"
                 else:
-                    status = "❌"
+                    status = "FAILED"
                     branch_status = "failed"
                     color = "#f44336"
                 self._add_log_entry(
-                    f"{status} {icon} {repo_name}: Downloaded {branch_status}",
+                    f"{status} {repo_name}: Downloaded {branch_status}",
                     color
                 )
                 if successful_branches > 0:
                     current_success = int(self.successful_label.text().split(': ')[1])
-                    self.successful_label.setText(f"✅ Successful: {current_success + 1}")
+                    self.successful_label.setText(f"Successful: {current_success + 1}")
                 if failed_branches == total_branches:
                     current_failed = int(self.failed_label.text().split(': ')[1])
-                    self.failed_label.setText(f"❌ Failed: {current_failed + 1}")
+                    self.failed_label.setText(f"Failed: {current_failed + 1}")
         else:
             error_msg = error or result.get('result', {}).get('error', 'Unknown error')
             self._add_log_entry(
-                f"❌ {repo_name}: {error_msg}",
+                f"[ERROR] {repo_name}: {error_msg}",
                 "#f44336"
             )
             current_failed = int(self.failed_label.text().split(': ')[1])
-            self.failed_label.setText(f"❌ Failed: {current_failed + 1}")
+            self.failed_label.setText(f"Failed: {current_failed + 1}")
 
     @pyqtSlot(dict)
     def on_all_complete(self, stats: dict):
@@ -665,13 +663,13 @@ class RepoDownloadDialog(QDialog):
         workers_used = stats.get('workers_used', 'N/A')
         self._add_log_entry("", "")
         self._add_log_entry("=" * 50, "#4dabf7")
-        self._add_log_entry(f"📊 PARALLEL DOWNLOAD COMPLETE", "#4dabf7")
-        self._add_log_entry(f"   • Total: {stats['total']}", "#4dabf7")
-        self._add_log_entry(f"   • ✅ Successful: {stats['successful']}", "#4caf50")
+        self._add_log_entry(f"PARALLEL DOWNLOAD COMPLETE", "#4dabf7")
+        self._add_log_entry(f"   - Total: {stats['total']}", "#4dabf7")
+        self._add_log_entry(f"   - Successful: {stats['successful']}", "#4caf50")
         if stats['failed'] > 0:
-            self._add_log_entry(f"   • ❌ Failed: {stats['failed']}", "#f44336")
-        self._add_log_entry(f"   • Parallel threads used: {workers_used}", "#4dabf7")
-        self._add_log_entry(f"   • Location: {self.location_label.text()}", "#4dabf7")
+            self._add_log_entry(f"   - Failed: {stats['failed']}", "#f44336")
+        self._add_log_entry(f"   - Parallel threads used: {workers_used}", "#4dabf7")
+        self._add_log_entry(f"   - Location: {self.location_label.text()}", "#4dabf7")
         self._add_log_entry("=" * 50, "#4dabf7")
         if stats['total'] > 1:
             QMessageBox.information(
@@ -685,7 +683,7 @@ class RepoDownloadDialog(QDialog):
 
     @pyqtSlot(str)
     def on_error_occurred(self, error_message: str):
-        self._add_log_entry(f"❌ Critical error: {error_message}", "#f44336")
+        self._add_log_entry(f"[ERROR] Critical error: {error_message}", "#f44336")
         self.stop_btn.setEnabled(False)
         self.start_btn.setEnabled(True)
         self.mode_combo.setEnabled(True)

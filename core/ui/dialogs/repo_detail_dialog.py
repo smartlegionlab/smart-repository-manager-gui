@@ -1,6 +1,5 @@
 # Copyright (©) 2026, Alexander Suvorov. All rights reserved.
 import webbrowser
-
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QScrollArea, QWidget, QGridLayout, QTextEdit, QGroupBox, QFrame, QMessageBox, QMenu,
@@ -9,17 +8,14 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt, pyqtSignal, QTimer
 from PyQt5.QtGui import QFont
 from smart_repository_manager_core.core.models.repository import Repository
-
 from core.ui.dark_theme import ModernDarkTheme
 from core.ui.dialogs.repo_download_dialog import RepoDownloadDialog
-
 
 class RepoDetailDialog(QDialog):
     clone_requested = pyqtSignal(object)
     update_requested = pyqtSignal(object)
     reclone_requested = pyqtSignal(object)
     delete_requested = pyqtSignal(object)
-
     status_updated = pyqtSignal()
 
     def __init__(self, repository=None, parent=None, app_state=None):
@@ -36,7 +32,6 @@ class RepoDetailDialog(QDialog):
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(20, 20, 20, 20)
         main_layout.setSpacing(15)
-
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
         scroll_area.setStyleSheet("""
@@ -59,14 +54,12 @@ class RepoDetailDialog(QDialog):
                 background: #4a4a4a;
             }
         """)
-
         content_widget = QWidget()
         content_layout = QVBoxLayout(content_widget)
         content_layout.setSpacing(20)
         content_layout.setContentsMargins(10, 10, 10, 10)
 
         self.create_header_section(content_layout)
-
         separator = QFrame()
         separator.setFrameShape(QFrame.Shape.HLine)
         separator.setStyleSheet(f"background-color: {ModernDarkTheme.BORDER_COLOR}; height: 1px;")
@@ -76,25 +69,19 @@ class RepoDetailDialog(QDialog):
             self.create_description_section(content_layout)
 
         self.create_info_section(content_layout)
-
         separator2 = QFrame()
         separator2.setFrameShape(QFrame.Shape.HLine)
         separator2.setStyleSheet(f"background-color: {ModernDarkTheme.BORDER_COLOR}; height: 1px;")
         content_layout.addWidget(separator2)
-
         self.create_stats_section(content_layout)
-
         content_layout.addStretch()
-
         self.create_bottom_buttons(content_layout)
-
         scroll_area.setWidget(content_widget)
         main_layout.addWidget(scroll_area)
 
     def create_header_section(self, parent_layout):
         header_layout = QVBoxLayout()
         header_layout.setSpacing(10)
-
         self.name_label = QLabel(self.repository.name)
         name_font = QFont()
         name_font.setPointSize(18)
@@ -102,14 +89,11 @@ class RepoDetailDialog(QDialog):
         self.name_label.setFont(name_font)
         self.name_label.setStyleSheet(f"color: {ModernDarkTheme.PRIMARY_COLOR};")
         self.name_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
         self.full_name_label = QLabel(self.repository.full_name)
         self.full_name_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.full_name_label.setStyleSheet(f"color: {ModernDarkTheme.TEXT_SECONDARY}; font-size: 12px;")
-
         header_layout.addWidget(self.name_label)
         header_layout.addWidget(self.full_name_label)
-
         parent_layout.addLayout(header_layout)
 
     def create_description_section(self, parent_layout):
@@ -130,10 +114,8 @@ class RepoDetailDialog(QDialog):
                 padding: 0 5px 0 5px;
             }}
         """)
-
         layout = QVBoxLayout()
         layout.setContentsMargins(15, 25, 15, 15)
-
         self.desc_text = QTextEdit()
         self.desc_text.setPlainText(self.repository.description)
         self.desc_text.setReadOnly(True)
@@ -148,7 +130,6 @@ class RepoDetailDialog(QDialog):
                 padding: 0;
             }}
         """)
-
         layout.addWidget(self.desc_text)
         group.setLayout(layout)
         parent_layout.addWidget(group)
@@ -171,14 +152,11 @@ class RepoDetailDialog(QDialog):
                 padding: 0 5px 0 5px;
             }}
         """)
-
         self.info_layout = QGridLayout()
         self.info_layout.setSpacing(12)
         self.info_layout.setColumnStretch(0, 1)
         self.info_layout.setColumnStretch(1, 2)
-
         self.info_labels = {}
-
         info_data = [
             ("URL:", "html_url", self.repository.html_url),
             ("Created:", "created_date", self.repository.created_date),
@@ -189,21 +167,17 @@ class RepoDetailDialog(QDialog):
             ("License:", "license_name", self.repository.license_name),
             ("Homepage:", "homepage", self.repository.homepage or "None")
         ]
-
         for i, (label_text, key, value) in enumerate(info_data):
             label = QLabel(label_text)
             label.setStyleSheet(f"color: {ModernDarkTheme.TEXT_SECONDARY}; font-size: 12px;")
             self.info_layout.addWidget(label, i, 0)
-
             value_widget = QLabel(value)
             if label_text == "Status:" or label_text == "Local:":
                 pass
             else:
                 value_widget.setStyleSheet(f"color: {ModernDarkTheme.TEXT_PRIMARY}; font-size: 12px; font-weight: 500;")
-
             self.info_layout.addWidget(value_widget, i, 1)
             self.info_labels[key] = value_widget
-
         self.info_group.setLayout(self.info_layout)
         parent_layout.addWidget(self.info_group)
 
@@ -225,14 +199,11 @@ class RepoDetailDialog(QDialog):
                 padding: 0 5px 0 5px;
             }}
         """)
-
         self.stats_layout = QGridLayout()
         self.stats_layout.setSpacing(12)
         self.stats_layout.setColumnStretch(0, 1)
         self.stats_layout.setColumnStretch(1, 2)
-
         self.stats_labels = {}
-
         stats_data = [
             ("Language:", "language", self.repository.language or "Unknown"),
             ("Stars:", "stargazers_count", str(self.repository.stargazers_count)),
@@ -243,17 +214,14 @@ class RepoDetailDialog(QDialog):
             ("Private:", "private", "Yes" if self.repository.private else "No"),
             ("Archived:", "archived", "Yes" if self.repository.archived else "No")
         ]
-
         for i, (label_text, key, value) in enumerate(stats_data):
             label = QLabel(label_text)
             label.setStyleSheet(f"color: {ModernDarkTheme.TEXT_SECONDARY}; font-size: 12px;")
             self.stats_layout.addWidget(label, i, 0)
-
             value_widget = QLabel(value)
             value_widget.setStyleSheet(f"color: {ModernDarkTheme.TEXT_PRIMARY}; font-size: 12px; font-weight: 500;")
             self.stats_layout.addWidget(value_widget, i, 1)
             self.stats_labels[key] = value_widget
-
         self.stats_group.setLayout(self.stats_layout)
         parent_layout.addWidget(self.stats_group)
 
@@ -263,7 +231,7 @@ class RepoDetailDialog(QDialog):
         bottom_layout.setSpacing(10)
         bottom_layout.setContentsMargins(0, 10, 0, 0)
 
-        self.actions_menu_btn = QPushButton("📁 Repo Actions ▼")
+        self.actions_menu_btn = QPushButton("Repo Actions ▾")
         self.actions_menu_btn.setMinimumWidth(150)
         self.actions_menu_btn.setStyleSheet(f"""
             QPushButton {{
@@ -278,15 +246,13 @@ class RepoDetailDialog(QDialog):
             QPushButton:hover {{
                 background-color: #1a75ff;
             }}
-            QPushButton::menu-indicator {{ 
+            QPushButton::menu-indicator {{
                 subcontrol-position: right center;
                 subcontrol-origin: padding;
                 left: 8px;
             }}
         """)
-
         actions_menu = QMenu(self)
-
         if not self.repository.local_exists:
             clone_action = QAction("Clone Repository", self)
             clone_action.triggered.connect(self._on_clone_clicked)
@@ -296,21 +262,16 @@ class RepoDetailDialog(QDialog):
                 update_action = QAction("Update Repository", self)
                 update_action.triggered.connect(self._on_update_clicked)
                 actions_menu.addAction(update_action)
-
             reclone_action = QAction("Re-clone", self)
             reclone_action.triggered.connect(self._on_reclone_clicked)
             actions_menu.addAction(reclone_action)
-
             delete_action = QAction("Delete Local", self)
             delete_action.triggered.connect(self._on_delete_clicked)
             actions_menu.addAction(delete_action)
-
         actions_menu.addSeparator()
-
         browser_action = QAction("Open in Browser", self)
         browser_action.triggered.connect(self.open_in_browser)
         actions_menu.addAction(browser_action)
-
         self.actions_menu_btn.setMenu(actions_menu)
 
         close_btn = QPushButton("Close")
@@ -330,29 +291,22 @@ class RepoDetailDialog(QDialog):
             }}
         """)
         close_btn.clicked.connect(self.accept)
-
         bottom_layout.addWidget(self.actions_menu_btn)
         bottom_layout.addStretch()
         bottom_layout.addWidget(close_btn)
-
         parent_layout.addWidget(bottom_widget)
 
     def update_display_info(self):
-
         status_text = "Update Available" if self.repository.need_update else "Up to date"
         status_color = "#ff9800" if self.repository.need_update else "#4caf50"
-
         local_text = "Local copy exists" if self.repository.local_exists else "Not cloned locally"
         local_color = "#4caf50" if self.repository.local_exists else "#f44336"
-
         if 'status' in self.info_labels:
             self.info_labels['status'].setText(status_text)
             self.info_labels['status'].setStyleSheet(f"color: {status_color}; font-size: 12px; font-weight: 500;")
-
         if 'local' in self.info_labels:
             self.info_labels['local'].setText(local_text)
             self.info_labels['local'].setStyleSheet(f"color: {local_color}; font-size: 12px; font-weight: 500;")
-
         info_updates = {
             'html_url': self.repository.html_url,
             'created_date': self.repository.created_date,
@@ -361,11 +315,9 @@ class RepoDetailDialog(QDialog):
             'license_name': self.repository.license_name,
             'homepage': self.repository.homepage or "None"
         }
-
         for key, value in info_updates.items():
             if key in self.info_labels:
                 self.info_labels[key].setText(value)
-
         stats_updates = {
             'language': self.repository.language or "Unknown",
             'stargazers_count': str(self.repository.stargazers_count),
@@ -376,20 +328,15 @@ class RepoDetailDialog(QDialog):
             'private': "Yes" if self.repository.private else "No",
             'archived': "Yes" if self.repository.archived else "No"
         }
-
         for key, value in stats_updates.items():
             if key in self.stats_labels:
                 self.stats_labels[key].setText(value)
-
         self.setWindowTitle(f"{self.repository.name} - Repository Details")
-
         self.update_actions_menu()
-
         self.status_updated.emit()
 
     def update_actions_menu(self):
         actions_menu = QMenu(self)
-
         if not self.repository.local_exists:
             clone_action = QAction("Clone Repository", self)
             clone_action.triggered.connect(self._on_clone_clicked)
@@ -399,38 +346,30 @@ class RepoDetailDialog(QDialog):
                 update_action = QAction("Update Repository", self)
                 update_action.triggered.connect(self._on_update_clicked)
                 actions_menu.addAction(update_action)
-
             reclone_action = QAction("Re-clone", self)
             reclone_action.triggered.connect(self._on_reclone_clicked)
             actions_menu.addAction(reclone_action)
-
             delete_action = QAction("Delete Local", self)
             delete_action.triggered.connect(self._on_delete_clicked)
             actions_menu.addAction(delete_action)
-
         actions_menu.addSeparator()
-
         download_action = QAction("Download repository", self)
         download_action.triggered.connect(self._on_download_clicked)
         actions_menu.addAction(download_action)
-
         browser_action = QAction("Open in Browser", self)
         browser_action.triggered.connect(self.open_in_browser)
         actions_menu.addAction(browser_action)
-
         self.actions_menu_btn.setMenu(actions_menu)
 
     def _on_download_clicked(self):
         token = self.app_state.data.current_token if self.app_state else None
         username = self.app_state.data.current_user if self.app_state else None
-
         if hasattr(self.parent_window, 'repo_table'):
             selected_repos = self.parent_window.repo_table.get_selected_repositories()
             if len(selected_repos) > 1:
                 dialog = RepoDownloadDialog(selected_repos, token, username, self)
                 dialog.exec()
                 return
-
         if hasattr(self.parent_window, 'repo_table'):
             selected_repos = self.parent_window.repo_table.get_selected_repositories()
             if len(selected_repos) == 1:
@@ -439,7 +378,6 @@ class RepoDetailDialog(QDialog):
                 repo = self.repository
         else:
             repo = self.repository
-
         dialog = RepoDownloadDialog([repo], token, username, self)
         dialog.exec()
 

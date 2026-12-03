@@ -23,7 +23,6 @@ from core import __version__ as ver
 from core.models.state import UserData, TokenInfo, RateLimits
 from core.ui.dark_theme import ModernDarkTheme
 
-
 class SmartPreloader(QWidget):
     setup_complete = pyqtSignal(bool, str)
 
@@ -34,7 +33,6 @@ class SmartPreloader(QWidget):
         self.network_service = NetworkService()
         self.structure_service = StructureService(Path.home() / "smart_repository_manager")
         self.sync_service = SyncService()
-
         self.current_step = 0
         self.checkup_steps = [
             ("Checking directory structure...", self.check_structure),
@@ -45,7 +43,6 @@ class SmartPreloader(QWidget):
             ("Checking local copies...", self.check_local_repos),
             ("Checking for updates...", self.check_updates),
         ]
-
         self.setFixedSize(600, 500)
         self.setup_application_icon()
         self.setWindowTitle("Smart Repository Manager - Initialization")
@@ -182,10 +179,8 @@ class SmartPreloader(QWidget):
         self.progress_bar.setValue(0)
         self.log_text.clear()
         self.app_state.clear_results()
-
         self.cancel_button.setEnabled(True)
         self.cancel_button.setText("Cancel")
-
         self._add_log_entry("Starting system checkup...", "#4dabf7")
         QTimer.singleShot(500, self._run_next_step)
 
@@ -193,17 +188,13 @@ class SmartPreloader(QWidget):
         if self.current_step >= len(self.checkup_steps):
             self._finish_checkup(True, "Checkup completed successfully")
             return
-
         step_name, step_func = self.checkup_steps[self.current_step]
-
         progress = int(self.current_step / len(self.checkup_steps) * 100)
         self.progress_bar.setValue(progress)
         self.progress_label.setText(f"{progress}%")
         self.step_counter.setText(f"Step {self.current_step + 1}/{len(self.checkup_steps)}")
         self.step_label.setText(step_name)
-
-        self._add_log_entry(f"▶ {step_name}")
-
+        self._add_log_entry(f"[INFO] {step_name}")
         if step_func == self.manage_users:
             QTimer.singleShot(1000, lambda: self._open_user_selection())
         else:
@@ -218,12 +209,11 @@ class SmartPreloader(QWidget):
             else:
                 self._finish_checkup(False, f"Step {self.current_step + 1} failed")
         except Exception as e:
-            self._add_log_entry(f"❌ Error: {str(e)}", "#ff4757")
+            self._add_log_entry(f"[ERROR] {str(e)}", "#ff4757")
             self._finish_checkup(False, f"Exception: {str(e)}")
 
     def _open_user_selection(self):
         from core.ui.dialogs.token_selection_dialog import TokenSelectionDialog
-
         dialog = TokenSelectionDialog(parent=self)
         if dialog.exec_():
             selected_user = dialog.get_selected_user()
@@ -235,17 +225,17 @@ class SmartPreloader(QWidget):
                         current_user=selected_user,
                         current_token=config.users[selected_user],
                     )
-                    self._add_log_entry(f"✅ User selected: {selected_user}", "#4caf50")
+                    self._add_log_entry(f"[OK] User selected: {selected_user}", "#4caf50")
                     self.current_step += 1
                     QTimer.singleShot(500, self._run_next_step)
                 else:
-                    self._add_log_entry("❌ User not found in config", "#ff4757")
+                    self._add_log_entry("[ERROR] User not found in config", "#ff4757")
                     self._finish_checkup(False, "User selection failed")
             else:
-                self._add_log_entry("❌ No user selected", "#ff4757")
+                self._add_log_entry("[ERROR] No user selected", "#ff4757")
                 self._finish_checkup(False, "User selection cancelled")
         else:
-            self._add_log_entry("❌ User selection cancelled", "#ff9800")
+            self._add_log_entry("[WARN] User selection cancelled", "#ff9800")
             self._finish_checkup(False, "User selection cancelled")
 
     def check_structure(self) -> bool:
@@ -255,65 +245,52 @@ class SmartPreloader(QWidget):
             config.update_last_launch()
             self.config_service.save_config()
             self.config_service.load_config()
-
             base_dir = Path.home() / "smart_repository_manager"
             if not base_dir.exists():
-                self._add_log_entry("⚠️ Base directory will be created when needed", "#ff9800")
-
+                self._add_log_entry("[WARN] Base directory will be created when needed", "#ff9800")
             test_user = "_test_check"
             test_structure = self.structure_service.create_user_structure(test_user)
-
             if test_structure:
-                self._add_log_entry("✅ Directory structure works", "#4caf50")
-
+                self._add_log_entry("[OK] Directory structure works", "#4caf50")
                 test_user_dir = base_dir / test_user
                 if test_user_dir.exists():
                     import shutil
                     shutil.rmtree(test_user_dir)
-
                 self.app_state.log_result(True, "Directory structure check passed", {
                     "base_dir": str(base_dir),
                     "config_loaded": True,
                 })
                 return True
-
-            self._add_log_entry("❌ Failed to create structure", "#ff4757")
+            self._add_log_entry("[ERROR] Failed to create structure", "#ff4757")
             return False
-
         except Exception as e:
-            self._add_log_entry(f"❌ Structure error: {str(e)}", "#ff4757")
+            self._add_log_entry(f"[ERROR] Structure error: {str(e)}", "#ff4757")
             return False
 
     def check_internet(self) -> bool:
         try:
             if not self.network_service.is_online():
-                self._add_log_entry("❌ Internet unavailable", "#ff4757")
+                self._add_log_entry("[ERROR] Internet unavailable", "#ff4757")
                 self.app_state.update(network_status='offline', github_access=False)
                 return False
-
             network_check = self.network_service.check_network()
             successful_checks = sum(1 for r in network_check.detailed_results if r["success"])
-            self._add_log_entry(f"✅ Internet available ({successful_checks}/4 servers)", "#4caf50")
-
+            self._add_log_entry(f"[OK] Internet available ({successful_checks}/4 servers)", "#4caf50")
             git_ok, git_msg = self.network_service.check_git_connectivity()
             if git_ok:
-                self._add_log_entry(f"✅ Git server access: {git_msg}", "#4caf50")
+                self._add_log_entry(f"[OK] Git server access: {git_msg}", "#4caf50")
                 self.app_state.update(github_access=True, github_access_message=git_msg)
             else:
-                self._add_log_entry(f"⚠️ Git access issue: {git_msg}", "#ff9800")
+                self._add_log_entry(f"[WARN] Git access issue: {git_msg}", "#ff9800")
                 self.app_state.update(github_access=False, github_access_message=git_msg)
-
             dns_ok, dns_msg, ip_addresses = self.network_service.check_dns_resolution("github.com")
             if dns_ok and ip_addresses:
-                self._add_log_entry(f"✅ DNS working: {dns_msg}", "#4caf50")
-
+                self._add_log_entry(f"[OK] DNS working: {dns_msg}", "#4caf50")
             external_ip = self.network_service.get_ip()
-
             self.app_state.update(
                 network_status='online',
                 external_ip=external_ip or "127.0.0.1",
             )
-
             self.app_state.log_result(
                 network_check.is_online,
                 f"Internet check: {successful_checks}/4 servers",
@@ -324,11 +301,9 @@ class SmartPreloader(QWidget):
                     "dns_working": dns_ok,
                 },
             )
-
             return network_check.is_online
-
         except Exception as e:
-            self._add_log_entry(f"❌ Network error: {str(e)}", "#ff4757")
+            self._add_log_entry(f"[ERROR] Network error: {str(e)}", "#ff4757")
             self.app_state.update(network_status='error', github_access=False)
             return False
 
@@ -338,17 +313,14 @@ class SmartPreloader(QWidget):
     def get_user_data(self) -> bool:
         token = self.app_state.data.current_token
         if not token:
-            self._add_log_entry("❌ No token available", "#ff4757")
+            self._add_log_entry("[ERROR] No token available", "#ff4757")
             return False
-
         try:
             github_service = GitHubService(token)
             valid, user = github_service.validate_token()
-
             if not valid or not user:
-                self._add_log_entry("❌ Invalid token", "#ff4757")
+                self._add_log_entry("[ERROR] Invalid token", "#ff4757")
                 return False
-
             user_data = UserData(
                 username=user.username,
                 name=user.name,
@@ -362,19 +334,14 @@ class SmartPreloader(QWidget):
                 company=getattr(user, 'company', None),
                 avatar_url=getattr(user, 'avatar_url', None),
             )
-
             self.app_state.update(
                 current_user=user.username,
                 user_data=user_data,
             )
-
             if user.avatar_url:
                 self.download_avatar(user.username, user.avatar_url)
-
-            self._add_log_entry(f"✅ User: {user.username} ({user.name or 'No name'})", "#4caf50")
-
+            self._add_log_entry(f"[OK] User: {user.username} ({user.name or 'No name'})", "#4caf50")
             token_obj = github_service.get_token_info()
-
             token_info = TokenInfo(
                 username=token_obj.username,
                 scopes=token_obj.scopes or "Not specified",
@@ -384,9 +351,7 @@ class SmartPreloader(QWidget):
                 token=token,
             )
             self.app_state.update(token_info=token_info)
-
             limits = github_service.check_rate_limits()
-
             reset_time_str = "Unknown"
             if limits.get('reset'):
                 try:
@@ -394,7 +359,6 @@ class SmartPreloader(QWidget):
                     reset_time_str = reset_time.strftime("%Y-%m-%d %H:%M:%S")
                 except Exception:
                     pass
-
             rate_limits = RateLimits(
                 limit=limits.get('limit'),
                 remaining=limits.get('remaining'),
@@ -403,12 +367,10 @@ class SmartPreloader(QWidget):
                 reset_time=reset_time_str,
             )
             self.app_state.update(rate_limits=rate_limits)
-
             self._add_log_entry(
                 f"API Limits: {limits.get('remaining', '?')}/{limits.get('limit', '?')}",
                 "#4dabf7",
             )
-
             self.app_state.log_result(
                 True,
                 "GitHub user data loaded",
@@ -418,11 +380,9 @@ class SmartPreloader(QWidget):
                     "token_scopes": token_obj.scopes,
                 },
             )
-
             return True
-
         except Exception as e:
-            self._add_log_entry(f"❌ User data error: {str(e)}", "#ff4757")
+            self._add_log_entry(f"[ERROR] User data error: {str(e)}", "#ff4757")
             return False
 
     def download_avatar(self, username, avatar_url):
@@ -430,39 +390,31 @@ class SmartPreloader(QWidget):
             user_dir = Path.home() / "smart_repository_manager" / username
             user_dir.mkdir(parents=True, exist_ok=True)
             avatar_path = user_dir / "avatar.png"
-
             response = requests.get(avatar_url, timeout=10)
             if response.status_code == 200:
                 with open(avatar_path, 'wb') as f:
                     f.write(response.content)
-
         except Exception as e:
             print(f"Error downloading avatar: {e}")
 
     def get_repositories(self) -> bool:
         token = self.app_state.data.current_token
         user = self.app_state.data.current_user
-
         if not token or not user:
-            self._add_log_entry("❌ User not set", "#ff4757")
+            self._add_log_entry("[ERROR] User not set", "#ff4757")
             return False
-
         try:
             github_service = GitHubService(token)
             success, repositories = github_service.fetch_user_repositories()
-
             if not success:
-                self._add_log_entry("❌ Failed to load repositories", "#ff4757")
+                self._add_log_entry("[ERROR] Failed to load repositories", "#ff4757")
                 return False
-
             self.app_state.update(repositories=repositories)
-
             total = len(repositories)
             private_count = sum(1 for r in repositories if r.private)
             public_count = total - private_count
             forks_count = sum(1 for r in repositories if r.fork)
             archived_count = sum(1 for r in repositories if r.archived)
-
             self.app_state.update(
                 repositories_count=total,
                 total_private=private_count,
@@ -470,10 +422,8 @@ class SmartPreloader(QWidget):
                 total_forks=forks_count,
                 total_archived=archived_count,
             )
-
-            self._add_log_entry(f"✅ Loaded {total} repositories", "#4caf50")
-            self._add_log_entry(f"  • Private: {private_count}, Public: {public_count}", "#4dabf7")
-
+            self._add_log_entry(f"[OK] Loaded {total} repositories", "#4caf50")
+            self._add_log_entry(f"  - Private: {private_count}, Public: {public_count}", "#4dabf7")
             self.app_state.log_result(
                 True,
                 "Repositories loaded",
@@ -484,31 +434,24 @@ class SmartPreloader(QWidget):
                     "forks": forks_count,
                 },
             )
-
             return True
-
         except Exception as e:
-            self._add_log_entry(f"❌ Repositories error: {str(e)}", "#ff4757")
+            self._add_log_entry(f"[ERROR] Repositories error: {str(e)}", "#ff4757")
             return False
 
     def check_local_repos(self) -> bool:
         user = self.app_state.data.current_user
         repositories = self.app_state.data.repositories
-
         if not user or not repositories:
-            self._add_log_entry("❌ No data available", "#ff4757")
+            self._add_log_entry("[ERROR] No data available", "#ff4757")
             return False
-
         try:
             user_structure = self.structure_service.create_user_structure(user)
-
             if not user_structure:
-                self._add_log_entry("❌ Failed to create directory structure", "#ff4757")
+                self._add_log_entry("[ERROR] Failed to create directory structure", "#ff4757")
                 return False
-
             repos_path = user_structure["repositories"]
             local_count = 0
-
             for repo in repositories:
                 repo_path = repos_path / repo.name
                 if repo_path.exists() and (repo_path / '.git').exists():
@@ -516,14 +459,11 @@ class SmartPreloader(QWidget):
                     local_count += 1
                 else:
                     repo.local_exists = False
-
             self.app_state.update(
                 local_repositories_count=local_count,
                 storage_path=str(user_structure["user"]),
             )
-
-            self._add_log_entry(f"✅ Local copies: {local_count}/{len(repositories)}", "#4caf50")
-
+            self._add_log_entry(f"[OK] Local copies: {local_count}/{len(repositories)}", "#4caf50")
             self.app_state.log_result(
                 True,
                 "Local repository check",
@@ -533,69 +473,51 @@ class SmartPreloader(QWidget):
                     "missing": len(repositories) - local_count,
                 },
             )
-
             return True
-
         except Exception as e:
-            self._add_log_entry(f"❌ Local check error: {str(e)}", "#ff4757")
+            self._add_log_entry(f"[ERROR] Local check error: {str(e)}", "#ff4757")
             return False
 
     def check_updates(self) -> bool:
         user = self.app_state.data.current_user
         repositories = self.app_state.data.repositories
-
         if not user or not repositories:
-            self._add_log_entry("❌ No data to check updates", "#ff4757")
+            self._add_log_entry("[ERROR] No data to check updates", "#ff4757")
             return False
-
         try:
             user_structure = self.structure_service.get_user_structure(user)
-
             if not user_structure or "repositories" not in user_structure:
-                self._add_log_entry("❌ User structure not found", "#ff4757")
+                self._add_log_entry("[ERROR] User structure not found", "#ff4757")
                 return False
-
             repos_path = user_structure["repositories"]
-
             User = type('User', (), {})
             user_obj = User()
             user_obj.username = user
-
             batch_start = time.time()
-
             all_update_status = self.sync_service.batch_check_repositories_need_update(
                 user_obj,
                 repositories,
             )
-
             batch_time = time.time() - batch_start
-
             needs_update_count = 0
-
             for repo in repositories:
                 repo_path = repos_path / repo.name
-
                 if not repo_path.exists() or not (repo_path / '.git').exists():
                     repo.need_update = True
                     needs_update_count += 1
                     continue
-
                 needs_update, message = all_update_status.get(
                     repo.name,
                     (True, "Not checked in batch"),
                 )
-
                 repo.need_update = needs_update
-
                 if needs_update:
                     needs_update_count += 1
-
             self.app_state.update(needs_update_count=needs_update_count)
             self._add_log_entry(
-                f"✅ Updates needed: {needs_update_count}/{len(repositories)}",
+                f"[OK] Updates needed: {needs_update_count}/{len(repositories)}",
                 "#4caf50",
             )
-
             self.app_state.log_result(
                 True,
                 f"Update check completed in {batch_time:.2f}s",
@@ -605,14 +527,12 @@ class SmartPreloader(QWidget):
                     "check_time_seconds": batch_time,
                 },
             )
-
             return True
-
         except Exception as e:
             print(f"[ERROR] Update check failed: {e}")
             import traceback
             traceback.print_exc()
-            self._add_log_entry(f"❌ Update check error: {str(e)}", "#ff4757")
+            self._add_log_entry(f"[ERROR] Update check error: {str(e)}", "#ff4757")
             return False
 
     def _add_log_entry(self, message: str, color: str = None):
@@ -629,9 +549,8 @@ class SmartPreloader(QWidget):
         if success:
             self.progress_bar.setValue(100)
             self.progress_label.setText("100%")
-            self.step_label.setText("✅ Initialization complete")
+            self.step_label.setText("Initialization complete")
             self._add_log_entry(f"\n{message}", "#4caf50")
-
             self.cancel_button.setText("Continue")
             try:
                 self.cancel_button.clicked.disconnect()
@@ -640,11 +559,10 @@ class SmartPreloader(QWidget):
             self.cancel_button.clicked.connect(self._on_continue_clicked)
             self.retry_button.hide()
         else:
-            self.step_label.setText("❌ Initialization failed")
-            self._add_log_entry(f"\n❌ {message}", "#ff4757")
+            self.step_label.setText("Initialization failed")
+            self._add_log_entry(f"\n[ERROR] {message}", "#ff4757")
             self.retry_button.show()
             self.cancel_button.setText("Exit")
-
         self.app_state.update(is_checking=False)
 
     def _on_continue_clicked(self):

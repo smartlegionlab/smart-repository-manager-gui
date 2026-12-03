@@ -333,7 +333,7 @@ class RepoTable(QWidget):
                 self.table_widget.setItem(row, 2, update_item)
 
                 needs_update = getattr(repo, 'need_update', False)
-                status_text = "⚠️" if needs_update else "✅"
+                status_text = "NO" if needs_update else "YES"
                 status_item = QTableWidgetItem(status_text)
                 status_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 if needs_update:
@@ -344,7 +344,7 @@ class RepoTable(QWidget):
                 self.table_widget.setItem(row, 3, status_item)
 
                 local_exists = getattr(repo, 'local_exists', False)
-                local_text = "📁" if local_exists else "🌐"
+                local_text = "YES" if local_exists else "NO"
                 local_item = QTableWidgetItem(local_text)
                 local_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 if not local_exists:
@@ -355,7 +355,7 @@ class RepoTable(QWidget):
                 self.table_widget.setItem(row, 4, local_item)
 
                 is_private = getattr(repo, 'private', False)
-                private_text = "🔒" if is_private else "🌍"
+                private_text = "YES" if is_private else "NO"
                 private_item = QTableWidgetItem(private_text)
                 private_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 private_item.setToolTip("Private repository" if is_private else "Public repository")
@@ -477,13 +477,13 @@ class RepoTable(QWidget):
             remote_count = len(selected_repos) - local_count
             update_count = sum(
                 1 for r in selected_repos if getattr(r, 'local_exists', False) and getattr(r, 'need_update', False))
-            stats_action = QAction(f"📊 Selected: {len(selected_repos)} repos", self)
+            stats_action = QAction(f"Selected: {len(selected_repos)} repos", self)
             stats_action.setEnabled(False)
             menu.addAction(stats_action)
             menu.addSeparator()
 
             if remote_count > 0:
-                clone_selected_action = QAction(f"📥 Clone Missing ({remote_count})", self)
+                clone_selected_action = QAction(f"Clone Missing ({remote_count})", self)
                 clone_selected_action.triggered.connect(lambda: self.clone_repositories_batch.emit(
                     [r for r in selected_repos if not getattr(r, 'local_exists', False)]
                 ))
@@ -588,14 +588,14 @@ class RepoTable(QWidget):
         for row in range(self.table_widget.rowCount()):
             item = self.table_widget.item(row, 1)
             if item and item.text().startswith(repo_name[:50]):
-                status_text = "⚠️" if needs_update else "✅"
+                status_text = "NO" if needs_update else "YES"
                 status_item = QTableWidgetItem(status_text)
                 status_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 if needs_update:
                     status_item.setForeground(QBrush(QColor("#ff9900")))
                 self.table_widget.setItem(row, 3, status_item)
 
-                local_text = "📁" if local_exists else "🌐"
+                local_text = "YES" if local_exists else "NO"
                 local_item = QTableWidgetItem(local_text)
                 local_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 if not local_exists:
